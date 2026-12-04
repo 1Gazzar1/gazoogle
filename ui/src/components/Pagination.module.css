@@ -10,14 +10,11 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 6px;
-    background-image: radial-gradient(
-        circle,
-        rgba(23, 24, 20, 0.28) 0 1.5px,
-        transparent 1.8px
-    );
-    background-size: 8px 6px;
+    height: 12px;
+    background-image: var(--tear-edge);
+    background-size: 420px 12px;
     background-repeat: repeat-x;
+    filter: drop-shadow(0 1px 1px rgba(23, 24, 20, 0.16));
     pointer-events: none;
 }
 

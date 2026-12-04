@@ -135,7 +135,13 @@
     width: min(1120px, calc(100% - 32px));
     min-height: calc(100dvh - 130px);
     margin: 0 auto;
-    background: var(--paper);
+    background-color: var(--paper);
+    background-image: repeating-linear-gradient(
+        to bottom,
+        transparent 0 calc(var(--notebook-rule) - 1px),
+        var(--notebook-line) calc(var(--notebook-rule) - 1px)
+            var(--notebook-rule)
+    );
     color: var(--ink);
     box-shadow: var(--shadow-paper);
 }
@@ -443,7 +449,6 @@
 
 /* === Photo proofs sidebar === */
 .webImages {
-    position: sticky;
     top: 126px;
     width: 240px;
     flex-shrink: 0;
@@ -555,8 +560,8 @@
 }
 
 .footerSeal {
-    width: 26px;
-    height: 26px;
+    width: 32px;
+    height: 32px;
     flex-shrink: 0;
     background: var(--signal-ink);
     -webkit-mask: url("/my-logo-outlines.png") center / contain no-repeat;

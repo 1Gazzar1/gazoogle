@@ -18,6 +18,9 @@
   --paper: #e9eae3;
   --paper-shade: #d5d7cc;
   --paper-edge: #c9ccc2;
+  --notebook-rule: 32px;
+  --notebook-line: rgba(23, 24, 20, 0.06);
+  --tear-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='12' viewBox='0 0 420 12'%3E%3Cpath d='M0 6.2 L12 8.1 L25 6.7 L33 7.5 L41 5.4 L48 8.0 L58 3.8 L71 5.6 L81 4.0 L94 3.9 L102 8.1 L109 6.4 L122 3.8 L132 3.8 L141 5.0 L150 6.2 L161 6.3 L170 4.1 L180 5.4 L195 7.0 L202 6.6 L216 6.9 L229 7.3 L243 6.4 L257 5.3 L267 7.4 L277 4.0 L288 6.1 L300 7.1 L311 6.5 L319 4.2 L332 4.4 L344 4.3 L358 5.6 L366 7.3 L378 5.2 L390 6.5 L404 3.9 L412 8.1 L420 6.9' fill='none' stroke='%23171814' stroke-opacity='.34' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M0 6.2 L12 8.1 L25 6.7 L33 7.5 L41 5.4 L48 8.0 L58 3.8 L71 5.6 L81 4.0 L94 3.9 L102 8.1 L109 6.4 L122 3.8 L132 3.8 L141 5.0 L150 6.2 L161 6.3 L170 4.1 L180 5.4 L195 7.0 L202 6.6 L216 6.9 L229 7.3 L243 6.4 L257 5.3 L267 7.4 L277 4.0 L288 6.1 L300 7.1 L311 6.5 L319 4.2 L332 4.4 L344 4.3 L358 5.6 L366 7.3 L378 5.2 L390 6.5 L404 3.9 L412 8.1 L420 6.9' transform='translate(0 -1.15)' fill='none' stroke='%23f7f7f2' stroke-opacity='.6' stroke-width='1' stroke-linecap='round'/%3E%3Cpath d='M36.0 7.4 l2.2 1.6 M338.8 4.7 l2.6 -0.5 M386.3 5.1 l-2.0 -0.9 M125.0 7.4 l1.8 1.2 M42.2 5.7 l2.6 1.0 M355.6 4.7 l2.8 0.6 M162.2 4.4 l-1.5 -0.9' fill='none' stroke='%23171814' stroke-opacity='.16' stroke-width='.8' stroke-linecap='round'/%3E%3C/svg%3E");
 
   /* Ink */
   --ink: #171814;

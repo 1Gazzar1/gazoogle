@@ -250,19 +250,11 @@
 
 .seal::before {
     content: "";
-    width: 26px;
-    height: 26px;
+    width: 30px;
+    height: 30px;
     background: var(--machine-text);
     -webkit-mask: url("/my-logo-outlines.png") center / contain no-repeat;
     mask: url("/my-logo-outlines.png") center / contain no-repeat;
-}
-
-.seal::after {
-    content: "";
-    position: absolute;
-    inset: 4px;
-    border: 1px dashed rgba(233, 234, 227, 0.3);
-    border-radius: 50%;
 }
 
 .operatorText {

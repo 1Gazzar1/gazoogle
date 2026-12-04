@@ -120,7 +120,7 @@ export default function HomePage({ onSearch }: Props) {
                             <span className={styles.seal} aria-hidden="true" />
                             <div className={styles.operatorText}>
                                 <span>OPERATOR</span>
-                                <strong>M. EL GAZZAR</strong>
+                                <strong>gazgaz</strong>
                             </div>
                         </div>
                     </aside>
