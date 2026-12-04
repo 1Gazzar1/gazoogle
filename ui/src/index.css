@@ -1,39 +1,42 @@
 /* ===========================
-   Gazoogle — Global Design System
+   Gazoogle GZ-60K — Global Design System
+   Machine / Paper / Screen
    =========================== */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 /* === CSS Custom Properties === */
 :root {
-  /* Surfaces — single dark plane, one raised tone for chrome */
-  --bg: #0a090f;
-  --bg-raised: #100e17;
-  --bg-hover: rgba(255, 255, 255, 0.05);
-  --bg-input: rgba(255, 255, 255, 0.05);
+  /* Machine */
+  --machine: #232428;
+  --machine-deep: #191a1d;
+  --machine-raised: #2b2c31;
+  --machine-line: #3a3b40;
+  --machine-text: #e9eae3;
+  --machine-muted: #a9aaa2;
+  --machine-faint: #8b8c84;
 
-  /* Hairlines */
-  --border-subtle: rgba(255, 255, 255, 0.07);
-  --border-default: rgba(255, 255, 255, 0.12);
+  /* Paper */
+  --paper: #e9eae3;
+  --paper-shade: #d5d7cc;
+  --paper-edge: #c9ccc2;
 
-  /* Text */
-  --text-primary: #edeaff;
-  --text-secondary: #9d95bd;
-  --text-snippet: #b7afda;
-  --text-muted: #5d5680;
+  /* Ink */
+  --ink: #171814;
+  --ink-soft: #4c4d46;
+  --ink-faint: #66675e;
 
-  /* Links — blue for unvisited, purple for visited */
-  --text-link: #7d9cf5;
-  --text-link-visited: #a78bfa;
-
-  /* Accent — crimson, used sparingly as the single brand color */
-  --accent: #cc2828;
-  --accent-hover: #e03a3a;
+  /* Signal + data */
+  --signal: #d6402f;
+  --signal-hover: #e5533f;
+  --signal-ink: #a62e21;
+  --signal-text: #ffffff;
+  --link: #1e4e9c;
+  --link-visited: #5b3f8c;
+  --status: #9dbf9a;
 
   /* Typography */
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+  --font-display: 'Anybody', 'Arial Narrow', system-ui, sans-serif;
+  --font-body: 'Instrument Sans', system-ui, sans-serif;
+  --font-mono: 'DM Mono', ui-monospace, 'SFMono-Regular', monospace;
 
   /* Spacing */
   --space-1: 0.25rem;
@@ -43,27 +46,34 @@
   --space-5: 1.25rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
+  --space-10: 2.5rem;
   --space-12: 3rem;
   --space-16: 4rem;
   --space-24: 6rem;
 
-  /* Radii — small, editorial */
+  /* Radii — machine parts, not cards */
+  --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-pill: 9999px;
 
-  /* Shadows — minimal */
+  /* Depth */
+  --shadow-paper: 0 28px 70px rgba(0, 0, 0, 0.42);
+  --shadow-key: 0 3px 0 var(--signal-ink);
 
-  /* Transitions */
-  --ease-smooth: cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  --transition-fast: 150ms var(--ease-smooth);
-  --transition-slow: 400ms var(--ease-smooth);
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --transition-fast: 140ms var(--ease);
+  --transition-mid: 220ms var(--ease);
+  --transition-slow: 380ms var(--ease);
 
   color-scheme: dark;
 }
 
 /* === Reset === */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
@@ -71,24 +81,18 @@
 
 html {
   font-size: 16px;
-  scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
-  font-family: var(--font-body);
-  background-color: var(--bg);
-  color: var(--text-primary);
-  line-height: 1.6;
   min-height: 100dvh;
   overflow-x: hidden;
-  /* Quiet vertical vignette — no orbs, no grid */
-  background-image: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.025) 0%,
-    transparent 24%
-  );
-  background-repeat: no-repeat;
+  background: var(--machine);
+  color: var(--machine-text);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 #root {
@@ -98,38 +102,62 @@ body {
 }
 
 a {
-  color: var(--text-link);
+  color: var(--link);
   text-decoration: none;
   transition: color var(--transition-fast);
 }
-a:hover { color: var(--accent); }
+
+button,
+input {
+  font: inherit;
+}
 
 button {
-  font-family: var(--font-body);
   cursor: pointer;
   border: none;
-  outline: none;
+  background: none;
+  color: inherit;
 }
 
 input {
-  font-family: var(--font-body);
-  color: var(--text-primary);
+  color: inherit;
   outline: none;
 }
 
 img {
+  display: block;
   max-width: 100%;
   height: auto;
-  display: block;
+}
+
+::selection {
+  background: var(--signal);
+  color: var(--paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
 }
 
 /* === Scrollbar === */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: var(--radius-pill); }
-::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: var(--machine-deep);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--machine-line);
+  border: 2px solid var(--machine-deep);
+  border-radius: var(--radius-pill);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--machine-muted);
+}
 
-/* === Utility classes === */
+/* === Utility === */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -142,32 +170,85 @@ img {
   border: 0;
 }
 
-/* === Keyframe animations === */
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(12px); }
-  to   { opacity: 1; transform: translateY(0); }
+/* === Keyframes === */
+@keyframes print-in {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
 }
 
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(24px); }
-  to   { opacity: 1; transform: translateY(0); }
+@keyframes print-scan {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(var(--scan-distance, 340px));
+    opacity: 0;
+  }
+}
+
+@keyframes sheet-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sheet-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes develop {
+  from {
+    opacity: 0.35;
+    filter: grayscale(1);
+  }
+  to {
+    opacity: 1;
+    filter: grayscale(0);
+  }
 }
 
 @keyframes shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-/* reduced-motion */
-@property --animation-reduced {
-  syntax: "*";
-  inherits: false;
-  initial-value: none;
-}
+/* === Reduced motion === */
 @media (prefers-reduced-motion: reduce) {
-  * { animation: var(--animation-reduced) !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

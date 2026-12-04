@@ -1,4 +1,5 @@
-/* === ResultCard component === */
+/* === ResultCard — one printed entry === */
+import type { CSSProperties } from "react";
 import type { SearchResult } from "../types";
 import styles from "./ResultCard.module.css";
 
@@ -6,6 +7,7 @@ interface Props {
     result: SearchResult;
     index: number;
     onOpenGraph?: (id: number, title: string, url: string) => void;
+    animate?: boolean;
 }
 
 function getDomain(url: string) {
@@ -16,165 +18,138 @@ function getDomain(url: string) {
     }
 }
 
-function getFavicon(url: string) {
-    try {
-        const { origin } = new URL(url);
-        return `https://www.google.com/s2/favicons?domain=${origin}&sz=32`;
-    } catch {
-        return null;
-    }
-}
+const typeLabel: Record<SearchResult["type"], string> = {
+    bm25: "BM25",
+    embedding: "VECTOR",
+    both: "BOTH",
+};
 
-export default function ResultCard({ result, index, onOpenGraph }: Props) {
+export default function ResultCard({
+    result,
+    index,
+    onOpenGraph,
+    animate = true,
+}: Props) {
     const domain = getDomain(result.url);
-    const favicon = getFavicon(result.url);
+
+    const scores: { label: string; value: string }[] = [];
+    if (result.bm25Score !== undefined) {
+        scores.push({ label: "BM25", value: result.bm25Score.toFixed(3) });
+    }
+    if (result.rrfScore !== undefined) {
+        scores.push({ label: "RRF", value: result.rrfScore.toFixed(5) });
+    }
+    if (result.finalScore !== undefined) {
+        scores.push({ label: "FINAL", value: result.finalScore.toFixed(5) });
+    }
+    if (result.backlinkCount !== undefined) {
+        scores.push({
+            label: "BACKLINKS",
+            value: String(result.backlinkCount),
+        });
+    }
+    if (result.backlinkBoost !== undefined) {
+        scores.push({
+            label: "LINK BOOST",
+            value: `${result.backlinkBoost.toFixed(2)}x`,
+        });
+    }
+    if (result.relevanceBoost !== undefined) {
+        scores.push({
+            label: "REL",
+            value: `${result.relevanceBoost.toFixed(2)}x`,
+        });
+    }
 
     return (
         <article
-            className={styles.card}
-            style={{ animationDelay: `${index * 50}ms` }}
+            className={`${styles.card} ${animate ? styles.print : ""}`}
+            style={{ "--i": index } as CSSProperties}
         >
-            {/* Site metadata row */}
-            <div className={styles.meta}>
-                {favicon && (
-                    <img
-                        src={favicon}
-                        alt=""
-                        className={styles.favicon}
-                        width="16"
-                        height="16"
-                        loading="lazy"
-                    />
-                )}
-                <span className={styles.domain}>{domain}</span>
-                <span
-                    className={`${styles.badge} ${styles[`badge_${result.type}`]}`}
-                >
-                    {
-                        {
-                            bm25: "BM25",
-                            embedding: "Vector",
-                            both: "Both",
-                        }[result.type]
-                    }
-                </span>
-            </div>
+            <span className={styles.rank} aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+            </span>
 
-            {/* Title */}
-            <h2 className={styles.title}>
-                <a
-                    href={result.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={styles.link}
-                >
-                    {result.title || domain}
-                </a>
-            </h2>
-
-            {/* URL breadcrumb & Graph button */}
-            <div className={styles.urlRow}>
-                <p className={styles.url}>{result.url}</p>
-                {onOpenGraph && (
-                    <button
-                        className={styles.graphBtn}
-                        onClick={() =>
-                            onOpenGraph(
-                                result.id,
-                                result.title || domain,
-                                result.url,
-                            )
-                        }
-                        aria-label="View page graph"
-                        title="View page graph"
+            <div className={styles.body}>
+                <div className={styles.meta}>
+                    <span className={styles.domain}>{domain}</span>
+                    <span
+                        className={`${styles.type} ${styles[`type_${result.type}`]}`}
                     >
-                        <svg
-                            xmlns="http://www.w3.org/2000/svg"
-                            width="14"
-                            height="14"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
+                        {typeLabel[result.type]}
+                    </span>
+
+                    {onOpenGraph && (
+                        <button
+                            className={styles.trace}
+                            onClick={() =>
+                                onOpenGraph(
+                                    result.id,
+                                    result.title || domain,
+                                    result.url,
+                                )
+                            }
+                            aria-label={`View link graph for ${result.title || domain}`}
                         >
-                            <circle cx="18" cy="5" r="3"></circle>
-                            <circle cx="6" cy="12" r="3"></circle>
-                            <circle cx="18" cy="19" r="3"></circle>
-                            <line
-                                x1="8.59"
-                                y1="13.51"
-                                x2="15.42"
-                                y2="17.49"
-                            ></line>
-                            <line
-                                x1="15.41"
-                                y1="6.51"
-                                x2="8.59"
-                                y2="10.49"
-                            ></line>
-                        </svg>
-                        Graph
-                    </button>
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <circle cx="18" cy="5" r="3" />
+                                <circle cx="6" cy="12" r="3" />
+                                <circle cx="18" cy="19" r="3" />
+                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                            </svg>
+                            TRACE
+                        </button>
+                    )}
+                </div>
+
+                <h2 className={styles.title}>
+                    <a
+                        href={result.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={styles.link}
+                    >
+                        {result.title || domain}
+                    </a>
+                </h2>
+
+                <p className={styles.url}>{result.url}</p>
+
+                {result.heading && (
+                    <p className={styles.snippet}>{result.heading}</p>
+                )}
+
+                {result.terms && result.terms.length > 0 && (
+                    <div className={styles.terms} aria-label="Matched terms">
+                        <span className={styles.termsLabel}>MATCHES</span>
+                        {result.terms.slice(0, 6).map((t) => (
+                            <span key={t.term} className={styles.term}>
+                                {t.term}
+                            </span>
+                        ))}
+                    </div>
+                )}
+
+                {scores.length > 0 && (
+                    <div className={styles.scores} aria-label="Ranking details">
+                        {scores.map((s) => (
+                            <span key={s.label} className={styles.score}>
+                                {s.label} <strong>{s.value}</strong>
+                            </span>
+                        ))}
+                    </div>
                 )}
             </div>
-
-            {/* Heading / snippet */}
-            {result.heading && (
-                <p className={styles.snippet}>{result.heading}</p>
-            )}
-
-            {/* Matched terms */}
-            {result.terms && result.terms.length > 0 && (
-                <div className={styles.terms} aria-label="Matched terms">
-                    {result.terms.slice(0, 6).map((t) => (
-                        <span key={t.term} className={styles.term}>
-                            {t.term}
-                        </span>
-                    ))}
-                </div>
-            )}
-
-            {(result.bm25Score !== undefined ||
-                result.backlinkCount !== undefined ||
-                result.backlinkBoost !== undefined ||
-                result.rrfScore !== undefined ||
-                result.relevanceBoost !== undefined ||
-                result.finalScore !== undefined) && (
-                <div className={styles.scoreInfo} aria-label="Ranking details">
-                    {result.bm25Score !== undefined && (
-                        <span className={styles.scoreChip}>
-                            BM25 <strong>{result.bm25Score.toFixed(3)}</strong>
-                        </span>
-                    )}
-                    {result.rrfScore !== undefined && (
-                        <span className={styles.scoreChip}>
-                            RRF <strong>{result.rrfScore.toFixed(5)}</strong>
-                        </span>
-                    )}
-                    {result.finalScore !== undefined && (
-                        <span className={styles.scoreChip}>
-                            Final <strong>{result.finalScore.toFixed(5)}</strong>
-                        </span>
-                    )}
-                    {(result.backlinkCount !== undefined ||
-                        result.backlinkBoost !== undefined) && (
-                        <span className={styles.scoreChip}>
-                            {result.backlinkCount ?? 0} backlinks
-                            {result.backlinkBoost !== undefined && (
-                                <> · {result.backlinkBoost.toFixed(2)}x</>
-                            )}
-                        </span>
-                    )}
-                    {result.relevanceBoost !== undefined && (
-                        <span className={styles.scoreChip}>
-                            rel {result.relevanceBoost.toFixed(2)}x
-                        </span>
-                    )}
-                </div>
-            )}
         </article>
     );
 }

@@ -1,5 +1,5 @@
-/* === ResultsPage === */
-import { useState, useEffect, useCallback } from "react";
+/* === ResultsPage — the GZ-60K printout === */
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { SearchResponse, ImagesResponse, SearchView } from "../types";
 import SearchBar from "../components/SearchBar";
 import ResultCard from "../components/ResultCard";
@@ -21,6 +21,11 @@ interface Props {
 }
 
 type Status = "idle" | "loading" | "error" | "success";
+type Motion = "print" | "turn";
+
+function pad(n: number) {
+    return String(n).padStart(2, "0");
+}
 
 export default function ResultsPage({
     initialQuery,
@@ -38,6 +43,12 @@ export default function ResultsPage({
     const [webData, setWebData] = useState<SearchResponse | null>(null);
     const [imgData, setImgData] = useState<ImagesResponse | null>(null);
     const [error, setError] = useState<string>("");
+    const [motion, setMotion] = useState<Motion>("print");
+
+    const prevQuery = useRef(initialQuery);
+    const prevPage = useRef(initialPage);
+    const prevView = useRef(initialView);
+    const forcePrint = useRef(false);
 
     // Sync state when props change (from URL back/forward navigation)
     useEffect(() => {
@@ -47,6 +58,25 @@ export default function ResultsPage({
     useEffect(() => {
         setView(initialView);
     }, [initialView]);
+
+    // A new query prints; a page or tab change turns the sheet.
+    useEffect(() => {
+        if (forcePrint.current) {
+            forcePrint.current = false;
+            setMotion("print");
+        } else if (initialQuery !== prevQuery.current) {
+            setMotion("print");
+        } else if (
+            initialPage !== prevPage.current ||
+            initialView !== prevView.current
+        ) {
+            setMotion("turn");
+        }
+
+        prevQuery.current = initialQuery;
+        prevPage.current = initialPage;
+        prevView.current = initialView;
+    }, [initialQuery, initialPage, initialView]);
 
     const fetchWeb = useCallback(async (q: string, page: number = 1) => {
         if (!q.trim()) return;
@@ -124,6 +154,8 @@ export default function ResultsPage({
         const trimmed = newQ.trim();
         if (!trimmed) return;
         setQuery(trimmed);
+        forcePrint.current = true;
+        setMotion("print");
 
         // If query and page are identical, force refresh
         if (trimmed === initialQuery && initialPage === 1) {
@@ -144,278 +176,412 @@ export default function ResultsPage({
     };
 
     const handlePageChange = (newPage: number) => {
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        const reduced = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+        ).matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
         onPageChange(newPage);
     };
 
+    const handleRetry = () => {
+        if (view === "web") {
+            fetchWeb(initialQuery, initialPage);
+            fetchImages(initialQuery);
+        } else {
+            fetchImages(initialQuery);
+        }
+    };
+
+    const binding =
+        initialPage % 2 === 1 ? styles.bindLeft : styles.bindRight;
+    const sheetKey = `${initialQuery}|${initialPage}|${view}`;
+
+    const entryCount = (() => {
+        if (view === "images") {
+            if (status === "success" && imgData) {
+                return `${imgData.images.length} FRAME${imgData.images.length === 1 ? "" : "S"}`;
+            }
+            return status === "loading" ? "DEVELOPING" : "NO RUN";
+        }
+        if (status === "success" && webData) {
+            const total = webData.pagination?.totalResults;
+            return total !== undefined
+                ? `ABOUT ${total} ENTRIES`
+                : `${webData.results.length} ENTRIES`;
+        }
+        return status === "loading" ? "SEARCHING" : "NO RUN";
+    })();
+
+    const runTime = (() => {
+        if (view === "images" && status === "success" && imgData) {
+            return `${imgData.totalTime} MS`;
+        }
+        if (view === "web" && status === "success" && webData) {
+            return `${webData.durations.totalTime} MS`;
+        }
+        return "-- MS";
+    })();
+
     return (
         <div className={styles.page}>
-            {/* Header */}
-            <header className={styles.header}>
-                <button
-                    className={styles.logo}
-                    onClick={onHome}
-                    aria-label="Go to Gazoogle home"
-                >
-                    <img
-                        src="/my-logo.png"
-                        alt="Gz"
-                        style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                            borderRadius: "inherit",
-                            imageRendering: "pixelated",
-                        }}
-                    />
-                </button>
+            <header className={styles.top}>
+                <div className={styles.bar}>
+                    <button
+                        className={styles.home}
+                        onClick={onHome}
+                        aria-label="Go to Gazoogle home"
+                    >
+                        <span className={styles.homeMark} aria-hidden="true" />
+                        <span className={styles.homeWord}>gazoogle</span>
+                    </button>
 
-                <div className={styles.searchWrap}>
-                    <SearchBar
-                        value={query}
-                        onChange={setQuery}
-                        onSubmit={handleSearch}
-                        compact
-                    />
+                    <div className={styles.searchWrap}>
+                        <SearchBar
+                            value={query}
+                            onChange={setQuery}
+                            onSubmit={handleSearch}
+                            compact
+                        />
+                    </div>
+
+                    <span className={styles.modelTag}>GZ-60K</span>
+                </div>
+
+                <div className={styles.modeBar}>
+                    <nav className={styles.tabs} aria-label="Search type">
+                        <button
+                            className={`${styles.tab} ${view === "web" ? styles.tabActive : ""}`}
+                            onClick={() => handleViewChange("web")}
+                            aria-pressed={view === "web"}
+                        >
+                            WEB
+                        </button>
+                        <button
+                            className={`${styles.tab} ${view === "images" ? styles.tabActive : ""}`}
+                            onClick={() => handleViewChange("images")}
+                            aria-pressed={view === "images"}
+                        >
+                            IMAGES
+                        </button>
+                    </nav>
+
+                    <span className={styles.modeStatus}>
+                        SELF-HOSTED / BM25 + VECTOR
+                    </span>
                 </div>
             </header>
 
-            {/* Tabs */}
-            <nav className={styles.tabs} aria-label="Search type">
-                <button
-                    id="tab-web"
-                    className={`${styles.tab} ${view === "web" ? styles.tabActive : ""}`}
-                    onClick={() => handleViewChange("web")}
-                    aria-pressed={view === "web"}
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                    >
-                        <circle cx="12" cy="12" r="10" />
-                        <line x1="2" y1="12" x2="22" y2="12" />
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                    </svg>
-                    Web
-                </button>
-                <button
-                    id="tab-images"
-                    className={`${styles.tab} ${view === "images" ? styles.tabActive : ""}`}
-                    onClick={() => handleViewChange("images")}
-                    aria-pressed={view === "images"}
-                >
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                    >
-                        <rect x="3" y="3" width="18" height="18" rx="2" />
-                        <circle cx="8.5" cy="8.5" r="1.5" />
-                        <polyline points="21 15 16 10 5 21" />
-                    </svg>
-                    Images
-                </button>
-            </nav>
-
-            {/* Content */}
             <main className={styles.main}>
-                {/* Loading state */}
-                {status === "loading" && (
-                    <div
-                        className={styles.loadingWrap}
-                        aria-live="polite"
-                        aria-label="Loading results"
-                    >
-                        <div className={styles.spinner} aria-hidden="true" />
-                        <p className={styles.loadingText}>Searching…</p>
-                        {/* Skeleton cards */}
-                        <div className={styles.skeletons}>
-                            {Array.from({ length: 5 }).map((_, i) => (
-                                <div
-                                    key={i}
-                                    className={styles.skeleton}
-                                    style={{ animationDelay: `${i * 100}ms` }}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                )}
+                <div
+                    key={sheetKey}
+                    className={`${styles.sheet} ${binding} ${motion === "turn" ? styles.turn : ""}`}
+                >
+                    <div className={styles.binding} aria-hidden="true" />
 
-                {/* Error state */}
-                {status === "error" && (
-                    <div className={styles.errorWrap} role="alert">
-                        <div className={styles.errorIcon} aria-hidden="true">
-                            ⚠️
-                        </div>
-                        <h2 className={styles.errorTitle}>
-                            Something went wrong
-                        </h2>
-                        <p className={styles.errorMsg}>{error}</p>
-                        <button
-                            className={styles.retryBtn}
-                            onClick={() =>
-                                view === "web"
-                                    ? (fetchWeb(initialQuery, initialPage),
-                                      fetchImages(initialQuery))
-                                    : fetchImages(initialQuery)
-                            }
-                        >
-                            Try again
-                        </button>
-                    </div>
-                )}
+                    <div className={styles.sheetInner}>
+                        <div className={styles.sheetContent}>
+                            <div className={styles.sheetHead}>
+                                <div className={styles.queryBlock}>
+                                    <span className={styles.headLabel}>
+                                        {view === "web"
+                                            ? "QUERY"
+                                            : "IMAGE PROOFS"}
+                                    </span>
+                                    <span className={styles.queryValue}>
+                                        {initialQuery}
+                                    </span>
+                                </div>
+                                <div className={styles.runBlock}>
+                                    <span>{entryCount}</span>
+                                    <span>{runTime}</span>
+                                </div>
+                            </div>
 
-                {/* Web results */}
-                {status === "success" && view === "web" && webData && (
-                    <div className={styles.webLayout}>
-                        <section
-                            aria-label="Web search results"
-                            className={styles.webResults}
-                        >
-                            {/* Correction notice */}
-                            {webData.corrected && (
-                                <div
-                                    className={styles.correctionBanner}
-                                    role="status"
-                                >
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        aria-hidden="true"
+                            {status === "success" &&
+                                view === "web" &&
+                                webData?.corrected && (
+                                    <div
+                                        className={styles.correction}
+                                        role="status"
                                     >
-                                        <circle cx="12" cy="12" r="10" />
-                                        <line x1="12" y1="8" x2="12" y2="12" />
-                                        <line
-                                            x1="12"
-                                            y1="16"
-                                            x2="12.01"
-                                            y2="16"
+                                        <span
+                                            className={styles.correctedStamp}
+                                        >
+                                            CORRECTED
+                                        </span>
+                                        Showing results for{" "}
+                                        <strong>{webData.q.join(" ")}</strong>
+                                    </div>
+                                )}
+
+                            {status === "loading" && (
+                                <div
+                                    className={styles.loading}
+                                    aria-live="polite"
+                                    aria-label="Loading results"
+                                >
+                                    {motion === "print" && (
+                                        <div
+                                            className={styles.printHead}
+                                            aria-hidden="true"
                                         />
-                                    </svg>
-                                    Showing results for{" "}
-                                    <strong>{webData.q.join(" ")}</strong>
-                                </div>
-                            )}
-
-                            <p className={styles.resultCount}>
-                                {webData.pagination
-                                    ? `About ${webData.pagination.totalResults} result${webData.pagination.totalResults !== 1 ? "s" : ""}`
-                                    : `${webData.results.length} result${webData.results.length !== 1 ? "s" : ""}`}
-                                <span className={styles.serverTime}>
-                                    Server: {webData.durations.totalTime} ms
-                                </span>
-                            </p>
-
-                            <div className={styles.resultsList}>
-                                {webData.results.map((r, i) => (
-                                    <ResultCard
-                                        key={r.id}
-                                        result={r}
-                                        index={i}
-                                        onOpenGraph={onOpenGraph}
-                                    />
-                                ))}
-                            </div>
-
-                            {webData.results.length === 0 && (
-                                <div className={styles.emptyState}>
-                                    <p
-                                        className={styles.emptyIcon}
-                                        aria-hidden="true"
-                                    >
-                                        🔍
+                                    )}
+                                    <p className={styles.loadingLabel}>
+                                        <span
+                                            className={styles.loadingDot}
+                                            aria-hidden="true"
+                                        />
+                                        {view === "web"
+                                            ? "SEARCHING THE INDEX"
+                                            : "DEVELOPING PROOFS"}
                                     </p>
-                                    <h2>No results found</h2>
-                                    <p>Try a different search term.</p>
+
+                                    <div className={styles.skeletons}>
+                                        {Array.from({ length: 5 }).map(
+                                            (_, i) => (
+                                                <div
+                                                    key={i}
+                                                    className={
+                                                        styles.skeletonGroup
+                                                    }
+                                                >
+                                                    <div
+                                                        className={`${styles.skeletonLine} ${styles.skeletonMeta}`}
+                                                        style={{
+                                                            width: `${24 + (i % 3) * 9}%`,
+                                                        }}
+                                                    />
+                                                    <div
+                                                        className={`${styles.skeletonLine} ${styles.skeletonTitle}`}
+                                                        style={{
+                                                            width: `${62 + (i % 4) * 8}%`,
+                                                        }}
+                                                    />
+                                                    <div
+                                                        className={`${styles.skeletonLine} ${styles.skeletonText}`}
+                                                        style={{
+                                                            width: `${88 - (i % 3) * 7}%`,
+                                                        }}
+                                                    />
+                                                    <div
+                                                        className={`${styles.skeletonLine} ${styles.skeletonText}`}
+                                                        style={{
+                                                            width: `${70 + (i % 2) * 10}%`,
+                                                        }}
+                                                    />
+                                                </div>
+                                            ),
+                                        )}
+                                    </div>
                                 </div>
                             )}
 
-                            {/* Classic Gazoogle Pagination */}
-                            {webData.results.length > 0 && (
-                                <Pagination
-                                    currentPage={initialPage}
-                                    pageSize={
-                                        webData.pagination?.pageSize ?? 10
-                                    }
-                                    total={webData.pagination?.totalResults}
-                                    hasMore={
-                                        webData.results.length ===
-                                        (webData.pagination?.pageSize ?? 10)
-                                    }
-                                    onPageChange={handlePageChange}
-                                />
-                            )}
-                        </section>
-
-                        {imgData && imgData.images.length > 0 && (
-                            <aside
-                                className={styles.webImages}
-                                aria-label="Top images"
-                            >
-                                <h3>Images</h3>
-                                <div className={styles.webImageGrid}>
-                                    {imgData.images
-                                        .slice(0, 6)
-                                        .map((img, i) => (
-                                            <ImageCard
-                                                key={img.id}
-                                                image={img}
-                                                index={i}
-                                            />
-                                        ))}
+                            {status === "error" && (
+                                <div className={styles.error} role="alert">
+                                    <span className={styles.errorStamp}>
+                                        MISFEED
+                                    </span>
+                                    <h2>The machine didn't answer.</h2>
+                                    <p>
+                                        The query engine didn't respond. Check
+                                        the backend, then try again.
+                                    </p>
+                                    <pre className={styles.errorDetail}>
+                                        {error}
+                                    </pre>
+                                    <button
+                                        className={styles.retryBtn}
+                                        onClick={handleRetry}
+                                    >
+                                        TRY AGAIN
+                                    </button>
                                 </div>
-                            </aside>
-                        )}
-                    </div>
-                )}
+                            )}
 
-                {/* Image results */}
-                {status === "success" && view === "images" && imgData && (
-                    <section aria-label="Image search results">
-                        <p className={styles.resultCount}>
-                            {imgData.images.length} image
-                            {imgData.images.length !== 1 ? "s" : ""}
-                            <span className={styles.serverTime}>
-                                Server: {imgData.totalTime} ms
-                            </span>
-                        </p>
+                            {status === "success" &&
+                                view === "web" &&
+                                webData && (
+                                    <div className={styles.webLayout}>
+                                        <section
+                                            className={styles.webResults}
+                                            aria-label="Web search results"
+                                        >
+                                            {webData.results.length > 0 ? (
+                                                <>
+                                                    <div
+                                                        className={
+                                                            styles.resultsList
+                                                        }
+                                                    >
+                                                        {webData.results.map(
+                                                            (r, i) => (
+                                                                <ResultCard
+                                                                    key={r.id}
+                                                                    result={r}
+                                                                    index={i}
+                                                                    animate={
+                                                                        motion ===
+                                                                        "print"
+                                                                    }
+                                                                    onOpenGraph={
+                                                                        onOpenGraph
+                                                                    }
+                                                                />
+                                                            ),
+                                                        )}
+                                                    </div>
 
-                        <div className={styles.imageGrid}>
-                            {imgData.images.map((img, i) => (
-                                <ImageCard key={img.id} image={img} index={i} />
-                            ))}
+                                                    <Pagination
+                                                        currentPage={
+                                                            initialPage
+                                                        }
+                                                        pageSize={
+                                                            webData.pagination
+                                                                ?.pageSize ?? 10
+                                                        }
+                                                        total={
+                                                            webData.pagination
+                                                                ?.totalResults
+                                                        }
+                                                        hasMore={
+                                                            webData.results
+                                                                .length ===
+                                                            (webData.pagination
+                                                                ?.pageSize ?? 10)
+                                                        }
+                                                        onPageChange={
+                                                            handlePageChange
+                                                        }
+                                                    />
+                                                </>
+                                            ) : (
+                                                <div
+                                                    className={styles.empty}
+                                                >
+                                                    <span
+                                                        className={
+                                                            styles.emptySeal
+                                                        }
+                                                        aria-hidden="true"
+                                                    />
+                                                    <h2>NO ENTRIES ON FILE</h2>
+                                                    <p>
+                                                        Try fewer or different
+                                                        words.
+                                                    </p>
+                                                </div>
+                                            )}
+                                        </section>
+
+                                        {imgData &&
+                                            imgData.images.length > 0 && (
+                                                <aside
+                                                    className={
+                                                        styles.webImages
+                                                    }
+                                                    aria-label="Top images"
+                                                >
+                                                    <div
+                                                        className={
+                                                            styles.proofHead
+                                                        }
+                                                    >
+                                                        <h3>IMAGE PROOFS</h3>
+                                                        <button
+                                                            type="button"
+                                                            className={
+                                                                styles.proofViewAll
+                                                            }
+                                                            onClick={() =>
+                                                                handleViewChange(
+                                                                    "images",
+                                                                )
+                                                            }
+                                                        >
+                                                            VIEW ALL
+                                                        </button>
+                                                    </div>
+
+                                                    <div
+                                                        className={
+                                                            styles.proofStrip
+                                                        }
+                                                    >
+                                                        {imgData.images
+                                                            .slice(0, 3)
+                                                            .map((img, i) => (
+                                                                <ImageCard
+                                                                    key={img.id}
+                                                                    image={img}
+                                                                    index={i}
+                                                                    variant="strip"
+                                                                />
+                                                            ))}
+                                                        <div
+                                                            className={
+                                                                styles.stripFooter
+                                                            }
+                                                        >
+                                                            <span>GZ-60K</span>
+                                                            <span>
+                                                                IMAGE PROOF
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </aside>
+                                            )}
+                                    </div>
+                                )}
+
+                            {status === "success" &&
+                                view === "images" &&
+                                imgData && (
+                                    <section aria-label="Image search results">
+                                        {imgData.images.length > 0 ? (
+                                            <div
+                                                className={styles.imageGrid}
+                                            >
+                                                {imgData.images.map(
+                                                    (img, i) => (
+                                                        <ImageCard
+                                                            key={img.id}
+                                                            image={img}
+                                                            index={i}
+                                                        />
+                                                    ),
+                                                )}
+                                            </div>
+                                        ) : (
+                                            <div className={styles.empty}>
+                                                <span
+                                                    className={
+                                                        styles.emptySeal
+                                                    }
+                                                    aria-hidden="true"
+                                                />
+                                                <h2>NO FRAMES ON FILE</h2>
+                                                <p>
+                                                    Try a different search
+                                                    term.
+                                                </p>
+                                            </div>
+                                        )}
+                                    </section>
+                                )}
                         </div>
 
-                        {imgData.images.length === 0 && (
-                            <div className={styles.emptyState}>
-                                <p
-                                    className={styles.emptyIcon}
-                                    aria-hidden="true"
-                                >
-                                    🖼️
-                                </p>
-                                <h2>No images found</h2>
-                                <p>Try a different search term.</p>
-                            </div>
-                        )}
-                    </section>
-                )}
+                        <footer className={styles.sheetFooter}>
+                            <span>
+                                GZ-60K / SELF-HOSTED / 60K+ PAGES / SHEET{" "}
+                                {pad(initialPage)}
+                            </span>
+                            <span
+                                className={styles.footerSeal}
+                                aria-hidden="true"
+                            />
+                        </footer>
+                    </div>
+                </div>
             </main>
         </div>
     );
