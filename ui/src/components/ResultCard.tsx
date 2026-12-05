@@ -92,22 +92,27 @@ export default function ResultCard({
                             aria-label={`View link graph for ${result.title || domain}`}
                         >
                             <svg
-                                xmlns="http://www.w3.org/2000/svg"
+                                aria-hidden="true"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
                                 strokeWidth="2"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                aria-hidden="true"
                             >
-                                <circle cx="18" cy="5" r="3" />
-                                <circle cx="6" cy="12" r="3" />
-                                <circle cx="18" cy="19" r="3" />
-                                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-                                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+                                <path d="m12.342 9.316 1.764-3.527" />
+                                <path d="m12.59 14.545 2.35 3.759" />
+                                <path d="m13.982 12.332 4.03.447" />
+                                <path d="M5.414 17.586 8.88 14.12" />
+                                <path d="M9.025 9.742 5.317 5.505" />
+                                <circle cx="11" cy="12" r="3" />
+                                <circle cx="15" cy="4" r="2" />
+                                <circle cx="16" cy="20" r="2" />
+                                <circle cx="20" cy="13" r="2" />
+                                <circle cx="4" cy="19" r="2" />
+                                <circle cx="4" cy="4" r="2" />
                             </svg>
-                            TRACE
+                            GRAPH LINK
                         </button>
                     )}
                 </div>
