@@ -58,7 +58,7 @@ export default function Pagination({
             aria-label="Search results pagination"
         >
             <div className={styles.topLine}>
-                <span>GZ-60K / RESULTS</span>
+                <span>RESULTS</span>
                 <span>
                     SHEET {pad(currentPage)} / {pad(totalPages)}
                 </span>

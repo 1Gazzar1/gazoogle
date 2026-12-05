@@ -1,4 +1,4 @@
-/* === ResultsPage — the GZ-60K printout === */
+/* === ResultsPage — the gazoogle printout === */
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { SearchResponse, ImagesResponse, SearchView } from "../types";
 import SearchBar from "../components/SearchBar";
@@ -243,8 +243,6 @@ export default function ResultsPage({
                             compact
                         />
                     </div>
-
-                    <span className={styles.modelTag}>GZ-60K</span>
                 </div>
 
                 <div className={styles.modeBar}>
@@ -522,7 +520,7 @@ export default function ResultsPage({
                                                                 styles.stripFooter
                                                             }
                                                         >
-                                                            <span>GZ-60K</span>
+                                                            <span>GAZOOGLE</span>
                                                             <span>
                                                                 IMAGE PROOF
                                                             </span>
@@ -572,7 +570,7 @@ export default function ResultsPage({
 
                         <footer className={styles.sheetFooter}>
                             <span>
-                                GZ-60K / SELF-HOSTED / 60K+ PAGES / SHEET{" "}
+                                SELF-HOSTED / 60K+ PAGES / SHEET{" "}
                                 {pad(initialPage)}
                             </span>
                             <span

@@ -68,15 +68,6 @@
     min-width: 0;
 }
 
-.modelTag {
-    margin-left: auto;
-    font-family: var(--font-mono);
-    font-size: 0.56rem;
-    letter-spacing: 0.12em;
-    color: var(--machine-faint);
-    white-space: nowrap;
-}
-
 .modeBar {
     display: flex;
     align-items: center;
@@ -199,15 +190,29 @@
 
 /* === Sheet header === */
 .sheetHead {
+    position: relative;
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: 18px;
-    padding: 4px 0 14px;
-    border-bottom: 1px solid var(--paper-shade);
+    padding: 4px 0 18px;
     font-family: var(--font-mono);
     font-size: 0.62rem;
     color: var(--ink-soft);
+}
+
+.sheetHead::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 12px;
+    background-image: var(--tear-edge);
+    background-size: 420px 12px;
+    background-repeat: repeat-x;
+    filter: drop-shadow(0 1px 1px rgba(23, 24, 20, 0.16));
+    pointer-events: none;
 }
 
 .queryBlock {
@@ -546,17 +551,31 @@
 
 /* === Sheet footer === */
 .sheetFooter {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     margin-top: auto;
-    padding: 14px 0 16px;
-    border-top: 1px solid var(--paper-shade);
+    padding: 20px 0 16px;
     font-family: var(--font-mono);
     font-size: 0.52rem;
     letter-spacing: 0.1em;
     color: var(--ink-faint);
+}
+
+.sheetFooter::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 12px;
+    background-image: var(--tear-edge);
+    background-size: 420px 12px;
+    background-repeat: repeat-x;
+    filter: drop-shadow(0 1px 1px rgba(23, 24, 20, 0.16));
+    pointer-events: none;
 }
 
 .footerSeal {
@@ -585,10 +604,6 @@
     .bar {
         gap: 10px;
         padding: 9px 12px;
-    }
-
-    .modelTag {
-        display: none;
     }
 
     .modeBar {

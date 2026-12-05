@@ -190,7 +190,7 @@ export default function GraphPage({
                 </button>
 
                 <div className={styles.titleWrap}>
-                    <span className={styles.traceLabel}>TRACE / GZ-60K</span>
+                    <span className={styles.traceLabel}>TRACE</span>
                     <h2 className={styles.title}>
                         {pageTitle || `Page #${pageId}`}
                     </h2>
